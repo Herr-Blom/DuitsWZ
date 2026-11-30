@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sleepspel: Lernliste I Kapitel 2</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0; padding: 0;
+    background: #1e293b;
+    color: #f8fafc;
+    display: flex; flex-direction: column; align-items: center;
+    min-height: 100vh;
+  }
+  header {
+    text-align: center;
+    padding: 15px;
+    width: 100%;
+    background: #0f172a;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+  }
+  h1 { margin: 0; font-size: 1.5em; color: #38bdf8; }
+  #hud {
+    display: flex; gap: 30px; justify-content: center;
+    margin-top: 10px; font-size: 1.1em;
+  }
+  #hud span strong { color: #fbbf24; }
+
+  #game-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 1000px;
+    padding: 20px;
+  }
+
+  #uitleg {
+    text-align: center;
+    color: #cbd5e1;
+    margin-bottom: 15px;
+    font-size: 1em;
+    max-width: 700px;
+  }
+
+  #kolommen {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    width: 100%;
+    margin-bottom: 20px;
+  }
+
+  .kolom {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .kolom-titel {
+    text-align: center;
+    font-weight: bold;
+    color: #38bdf8;
+    font-size: 1.2em;
+    margin-bottom: 5px;
+    padding-bottom: 5px;
+    border-bottom: 2px solid #334155;
+  }
+
+  .item {
+    background: #334155;
+    border: 2px solid #475569;
+    padding: 14px 16px;
+    border-radius: 10px;
+    cursor: grab;
+    font-size: 1.05em;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    user-select: none;
+    position: relative;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  }
+  .item:hover {
+    background: #3e4c63;
+    border-color: #38bdf8;
+  }
+  .item.dragging {
+    opacity: 0.4;
+    cursor: grabbing;
+  }
+  .item.drag-over {
+    border-color: #fbbf24;
+    border-style: dashed;
+    background: #422006;
+  }
+  .item.matched {
+    background: #065f46;
+    border-color: #10b981;
+    color: #d1fae5;
+    cursor: default;
+    opacity: 0.7;
+  }
+  .item.matched::after {
+    content: "✓";
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #10b981;
+    font-weight: bold;
+    font-size: 1.2em;
+  }
+
+  #status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    margin-top: 10px;
+    min-height: 50px;
+  }
+
+  #voortgang {
+    font-size: 1.1em;
+    color: #cbd5e1;
+  }
+  #voortgang strong { color: #fbbf24; }
+
+  #opnieuw-btn {
+    background: #10b981;
+    color: white;
+    border: none;
+    padding: 12px 30px;
+    font-size: 1.1em;
+    font-weight: bold;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform 0.15s, background 0.15s;
+    display: none;
+    font-family: inherit;
+  }
+  #opnieuw-btn:hover {
+    background: #059669;
+    transform: scale(1.05);
+  }
+  #opnieuw-btn.zichtbaar {
+    display: inline-block;
+  }
+
+  #klaar-melding {
+    text-align: center;
+    font-size: 1.5em;
+    color: #10b981;
+    font-weight: bold;
+    margin-top: 15px;
+    min-height: 30px;
+    transition: opacity 0.3s;
+  }
+
+  @media (max-width: 600px) {
+    #kolommen { gap: 15px; }
+    .item { font-size: 0.9em; padding: 10px 12px; }
+    #hud { gap: 15px; font-size: 0.95em; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🔀 Sleepspel: Lernliste I</h1>
+  <div id="hud">
+    <span>Ronde: <strong id="ronde">0</strong></span>
+    <span>Correct: <strong id="correct">0</strong> / 10</span>
+  </div>
+</header>
+
+<div id="game-container">
+  <div id="uitleg">
+    Sleep elk Nederlands woord naar de juiste Duitse vertaling. Of sleep het Duitse woord naar de Nederlandse vertaling. Beide richtingen werken!
+  </div>
+
+  <div id="kolommen">
+    <div class="kolom">
+      <div class="kolom-titel">🇳🇱 Nederlands</div>
+      <div id="kolom-nl"></div>
+    </div>
+    <div class="kolom">
+      <div class="kolom-titel">🇩🇪 Duits</div>
+      <div id="kolom-de"></div>
+    </div>
+  </div>
+
+  <div id="klaar-melding"></div>
+
+  <div id="status-bar">
+    <div id="voortgang">Voortgang: <strong id="voortgang-tekst">0 / 10</strong></div>
+    <button id="opnieuw-btn">Opnieuw (nieuwe 10 woorden)</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   WOORDENLIJST (Lernliste I Kapitel 2 Vwo 4)
+   ========================================================= */
+const WOORDEN = [
+  { nl: "de bootverhuur", de: "der Bootsverleih" },
+  { nl: "de camping", de: "der Campingplatz" },
+  { nl: "de fietsverhuur", de: "der Fahrradverleih" },
+  { nl: "het identiteitsbewijs", de: "der Ausweis" },
+  { nl: "de parkeerplaats", de: "der Parkplatz" },
+  { nl: "de reisgids", de: "der Reiseführer" },
+  { nl: "de reisleider", de: "der Reiseleiter" },
+  { nl: "de rugzak", de: "der Rucksack" },
+  { nl: "de stadsplattegrond", de: "der Stadtplan" },
+  { nl: "het trottoir", de: "der Gehweg" },
+  { nl: "het uitstapje", de: "der Ausflug" },
+  { nl: "de aankomst", de: "die Ankunft" },
+  { nl: "de route", de: "die Strecke" },
+  { nl: "het eindstation", de: "die Endstation" },
+  { nl: "de hoofdverkeersweg", de: "die Hauptstraße" },
+  { nl: "de ontvangsthal", de: "die Empfangshalle" },
+  { nl: "het pension", de: "die Pension" },
+  { nl: "de receptie", de: "die Rezeption" },
+  { nl: "het retourtje", de: "die Rückfahrkarte" },
+  { nl: "de richting", de: "die Richtung" },
+  { nl: "de VVV", de: "die Touristeninformation" },
+  { nl: "het appartement", de: "das Apartment" },
+  { nl: "de boot", de: "das Boot" },
+  { nl: "de bromfiets", de: "das Moped" },
+  { nl: "de eenpersoonskamer", de: "das Einzelzimmer" },
+  { nl: "het formulier", de: "das Formular" },
+  { nl: "het reisbureau", de: "das Reisebüro" },
+  { nl: "de tent", de: "das Zelt" },
+  { nl: "de tweepersoonskamer", de: "das Doppelzimmer" },
+  { nl: "het verkeersbord", de: "das Schild" },
+  { nl: "aanbevelen", de: "empfehlen" },
+  { nl: "advies geven", de: "beraten" },
+  { nl: "afstempelen", de: "entwerten" },
+  { nl: "bezichtigen", de: "besichtigen" },
+  { nl: "boete betalen", de: "Bußgeld bezahlen" },
+  { nl: "ergens goed bekend zijn", de: "sich auskennen" },
+  { nl: "het doen", de: "funktionieren" },
+  { nl: "huren", de: "mieten" },
+  { nl: "invullen", de: "ausfüllen" },
+  { nl: "lenen", de: "leihen" },
+  { nl: "op vakantie gaan", de: "in den Urlaub fahren" },
+  { nl: "op vakantie zijn", de: "im Urlaub sein" },
+  { nl: "pinnen", de: "mit Karte zahlen" },
+  { nl: "bezienswaardig", de: "sehenswert" },
+  { nl: "ontevreden", de: "unzufrieden" },
+  { nl: "tevreden", de: "zufrieden" },
+  { nl: "toegestaan", de: "erlaubt" },
+  { nl: "verboden", de: "verboten" },
+  { nl: "in totaal", de: "insgesamt" },
+  { nl: "'s middags", de: "nachmittags" },
+  { nl: "trouwens", de: "übrigens" }
+];
+
+// DOM
+const kolomNL = document.getElementById('kolom-nl');
+const kolomDE = document.getElementById('kolom-de');
+const rondeEl = document.getElementById('ronde');
+const correctEl = document.getElementById('correct');
+const voortgangTekst = document.getElementById('voortgang-tekst');
+const opnieuwBtn = document.getElementById('opnieuw-btn');
+const klaarMelding = document.getElementById('klaar-melding');
+
+// State
+let ronde = 0;
+let correctAantal = 0;
+let totaalDezeRonde = 0;
+let huidigeSelectie = [];
+let gesleeptItem = null;
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startRonde() {
+  ronde++;
+  rondeEl.textContent = ronde;
+  correctAantal = 0;
+  totaalDezeRonde = 10;
+  correctEl.textContent = correctAantal;
+  voortgangTekst.textContent = `0 / ${totaalDezeRonde}`;
+  klaarMelding.textContent = '';
+  opnieuwBtn.classList.remove('zichtbaar');
+  kolomNL.innerHTML = '';
+  kolomDE.innerHTML = '';
+
+  // Kies 10 willekeurige woorden
+  huidigeSelectie = shuffle(WOORDEN).slice(0, 10);
+
+  // Maak NL-items (correct)
+  const nlItems = huidigeSelectie.map((w, i) => ({ ...w, id: i, kolom: 'nl' }));
+  // Maak DE-items (geshuffeld)
+  const deItems = shuffle(huidigeSelectie.map((w, i) => ({ ...w, id: i, kolom: 'de' })));
+
+  const nlShuffled = shuffle(nlItems);
+
+  nlShuffled.forEach(item => {
+    const el = maakItem(item, 'nl');
+    kolomNL.appendChild(el);
+  });
+
+  deItems.forEach(item => {
+    const el = maakItem(item, 'de');
+    kolomDE.appendChild(el);
+  });
+
+  // Koppel drag-events
+  document.querySelectorAll('.item').forEach(el => {
+    el.addEventListener('dragstart', onDragStart);
+    el.addEventListener('dragend', onDragEnd);
+    el.addEventListener('dragover', onDragOver);
+    el.addEventListener('dragleave', onDragLeave);
+    el.addEventListener('drop', onDrop);
+  });
+}
+
+function maakItem(item, kolom) {
+  const el = document.createElement('div');
+  el.className = 'item';
+  el.draggable = true;
+  el.textContent = kolom === 'nl' ? item.nl : item.de;
+  el.dataset.id = item.id;
+  el.dataset.kolom = kolom;
+  el.dataset.tekst = kolom === 'nl' ? item.nl : item.de;
+  return el;
+}
+
+function onDragStart(e) {
+  if (this.classList.contains('matched')) {
+    e.preventDefault();
+    return;
+  }
+  gesleeptItem = this;
+  this.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', this.dataset.id);
+}
+
+function onDragEnd(e) {
+  this.classList.remove('dragging');
+  document.querySelectorAll('.item.drag-over').forEach(el => el.classList.remove('drag-over'));
+  gesleeptItem = null;
+}
+
+function onDragOver(e) {
+  if (this.classList.contains('matched')) return;
+  // Alleen items uit de andere kolom accepteren
+  if (gesleeptItem && gesleeptItem.dataset.kolom !== this.dataset.kolom) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    this.classList.add('drag-over');
+  }
+}
+
+function onDragLeave(e) {
+  this.classList.remove('drag-over');
+}
+
+function onDrop(e) {
+  e.preventDefault();
+  this.classList.remove('drag-over');
+
+  if (!gesleeptItem || gesleeptItem === this) return;
+  if (gesleeptItem.dataset.kolom === this.dataset.kolom) return;
+
+  const bron = gesleeptItem;
+  const doel = this;
+
+  const bronId = bron.dataset.id;
+  const doelId = doel.dataset.id;
+
+  if (bronId === doelId) {
+    // Correcte match!
+    bron.classList.add('matched');
+    doel.classList.add('matched');
+    bron.draggable = false;
+    doel.draggable = false;
+    correctAantal++;
+    correctEl.textContent = correctAantal;
+    voortgangTekst.textContent = `${correctAantal} / ${totaalDezeRonde}`;
+
+    // Korte highlight-animatie
+    [bron, doel].forEach(el => {
+      el.style.transform = 'scale(1.05)';
+      setTimeout(() => { el.style.transform = ''; }, 200);
+    });
+
+    if (correctAantal === totaalDezeRonde) {
+      klaarMelding.textContent = '🎉 Alle 10 correct! Goed gedaan!';
+      opnieuwBtn.classList.add('zichtbaar');
+    }
+  } else {
+    // Foute match: korte rode flits
+    [bron, doel].forEach(el => {
+      el.style.background = '#7f1d1d';
+      el.style.borderColor = '#ef4444';
+      setTimeout(() => {
+        el.style.background = '';
+        el.style.borderColor = '';
+      }, 400);
+    });
+  }
+}
+
+opnieuwBtn.addEventListener('click', startRonde);
+
+// Start eerste ronde
+startRonde();
+</script>
+</body>
+</html>

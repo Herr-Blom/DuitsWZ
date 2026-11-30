@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matchspel: Lernliste I Kapitel 2</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0; padding: 0;
+    background: #1e293b;
+    color: #f8fafc;
+    display: flex; flex-direction: column; align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+  header {
+    text-align: center;
+    padding: 15px;
+    width: 100%;
+    background: #0f172a;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+  }
+  h1 { margin: 0; font-size: 1.5em; color: #38bdf8; }
+  #hud {
+    display: flex; gap: 30px; justify-content: center;
+    margin-top: 10px; font-size: 1.1em;
+  }
+  #hud span strong { color: #fbbf24; }
+  
+  #game-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 800px;
+    padding: 20px;
+  }
+
+  #vraag-box {
+    background: #334155;
+    padding: 20px 40px;
+    border-radius: 12px;
+    font-size: 2em;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 20px;
+    border-left: 8px solid #38bdf8;
+    box-shadow: 0 10px 15px rgba(0,0,0,0.2);
+    min-width: 300px;
+  }
+
+  #timer-bar {
+    width: 100%;
+    height: 12px;
+    background: #475569;
+    border-radius: 6px;
+    margin-bottom: 30px;
+    overflow: hidden;
+  }
+  #timer-fill {
+    height: 100%;
+    background: #10b981;
+    width: 100%;
+    transition: width 0.1s linear;
+  }
+
+  #opties-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+    width: 100%;
+  }
+
+  .optie-btn {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 2px solid #475569;
+    padding: 18px;
+    font-size: 1.2em;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  }
+  .optie-btn:hover {
+    background: #334155;
+    border-color: #38bdf8;
+    transform: translateY(-2px);
+  }
+  .optie-btn.correct { background: #10b981; border-color: #10b981; color: white; }
+  .optie-btn.wrong { background: #ef4444; border-color: #ef4444; color: white; }
+  .optie-btn:disabled { cursor: not-allowed; }
+
+  #start-screen {
+    position: absolute; inset: 0;
+    background: rgba(15, 23, 42, 0.95);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 10;
+  }
+  #start-screen.hidden { display: none; }
+  #start-screen h2 { font-size: 2.5em; color: #38bdf8; margin-bottom: 10px; }
+  #start-screen p { font-size: 1.2em; margin-bottom: 30px; color: #cbd5e1; max-width: 500px; text-align: center; line-height: 1.5;}
+  #start-btn {
+    background: #10b981; color: white; border: none;
+    padding: 15px 40px; font-size: 1.5em; font-weight: bold;
+    border-radius: 50px; cursor: pointer; transition: transform 0.2s;
+  }
+  #start-btn:hover { transform: scale(1.05); }
+
+  @media (max-width: 600px) {
+    #opties-grid { grid-template-columns: 1fr; }
+    #vraag-box { font-size: 1.5em; padding: 15px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ Matchspel: Lernliste I</h1>
+  <div id="hud">
+    <span>Score: <strong id="score">0</strong></span>
+    <span>Ronde: <strong id="ronde">0</strong></span>
+    <span>Streak: <strong id="streak">0</strong> 🔥</span>
+  </div>
+</header>
+
+<div id="game-container">
+  <div id="vraag-box">Klaar om te starten?</div>
+  
+  <div id="timer-bar">
+    <div id="timer-fill"></div>
+  </div>
+
+  <div id="opties-grid">
+    <!-- Knoppen komen hier -->
+  </div>
+</div>
+
+<div id="start-screen">
+  <h2>Match de vertalingen!</h2>
+  <p>Je krijgt een Nederlands woord te zien. Kies de juiste Duitse vertaling. Let op: alle opties lijken sterk op elkaar — alleen één is correct gespeld!</p>
+  <button id="start-btn">Start Spel</button>
+</div>
+
+<script>
+/* =========================================================
+   WOORDENLIJST (Lernliste I Kapitel 2 Vwo 4)
+   ========================================================= */
+const WOORDEN = [
+  { nl: "de bootverhuur", de: "der Bootsverleih" },
+  { nl: "de camping", de: "der Campingplatz" },
+  { nl: "de fietsverhuur", de: "der Fahrradverleih" },
+  { nl: "het identiteitsbewijs", de: "der Ausweis" },
+  { nl: "de parkeerplaats", de: "der Parkplatz" },
+  { nl: "de reisgids", de: "der Reiseführer" },
+  { nl: "de reisleider", de: "der Reiseleiter" },
+  { nl: "de rugzak", de: "der Rucksack" },
+  { nl: "de stadsplattegrond", de: "der Stadtplan" },
+  { nl: "het trottoir", de: "der Gehweg" },
+  { nl: "het uitstapje", de: "der Ausflug" },
+  { nl: "de aankomst", de: "die Ankunft" },
+  { nl: "de route", de: "die Strecke" },
+  { nl: "het eindstation", de: "die Endstation" },
+  { nl: "de hoofdverkeersweg", de: "die Hauptstraße" },
+  { nl: "de ontvangsthal", de: "die Empfangshalle" },
+  { nl: "het pension", de: "die Pension" },
+  { nl: "de receptie", de: "die Rezeption" },
+  { nl: "het retourtje", de: "die Rückfahrkarte" },
+  { nl: "de richting", de: "die Richtung" },
+  { nl: "de VVV", de: "die Touristeninformation" },
+  { nl: "het appartement", de: "das Apartment" },
+  { nl: "de boot", de: "das Boot" },
+  { nl: "de bromfiets", de: "das Moped" },
+  { nl: "de eenpersoonskamer", de: "das Einzelzimmer" },
+  { nl: "het formulier", de: "das Formular" },
+  { nl: "het reisbureau", de: "das Reisebüro" },
+  { nl: "de tent", de: "das Zelt" },
+  { nl: "de tweepersoonskamer", de: "das Doppelzimmer" },
+  { nl: "het verkeersbord", de: "das Schild" },
+  { nl: "aanbevelen", de: "empfehlen" },
+  { nl: "advies geven", de: "beraten" },
+  { nl: "afstempelen", de: "entwerten" },
+  { nl: "bezichtigen", de: "besichtigen" },
+  { nl: "boete betalen", de: "Bußgeld bezahlen" },
+  { nl: "ergens goed bekend zijn", de: "sich auskennen" },
+  { nl: "het doen", de: "funktionieren" },
+  { nl: "huren", de: "mieten" },
+  { nl: "invullen", de: "ausfüllen" },
+  { nl: "lenen", de: "leihen" },
+  { nl: "op vakantie gaan", de: "in den Urlaub fahren" },
+  { nl: "op vakantie zijn", de: "im Urlaub sein" },
+  { nl: "pinnen", de: "mit Karte zahlen" },
+  { nl: "bezienswaardig", de: "sehenswert" },
+  { nl: "ontevreden", de: "unzufrieden" },
+  { nl: "tevreden", de: "zufrieden" },
+  { nl: "toegestaan", de: "erlaubt" },
+  { nl: "verboden", de: "verboten" },
+  { nl: "in totaal", de: "insgesamt" },
+  { nl: "'s middags", de: "nachmittags" },
+  { nl: "trouwens", de: "übrigens" }
+];
+
+// DOM Elementen
+const vraagBox = document.getElementById('vraag-box');
+const optiesGrid = document.getElementById('opties-grid');
+const scoreEl = document.getElementById('score');
+const rondeEl = document.getElementById('ronde');
+const streakEl = document.getElementById('streak');
+const timerFill = document.getElementById('timer-fill');
+const startScreen = document.getElementById('start-screen');
+const startBtn = document.getElementById('start-btn');
+
+// Spelstatus
+let score = 0;
+let ronde = 0;
+let streak = 0;
+let huidigWoord = null;
+let timer = null;
+let tijdOver = 100;
+let bezig = false;
+
+// Tijd: ietsje sneller dan vorige versie (MAX_TIJD 170)
+const MAX_TIJD = 160;
+const INTERVAL = 50;
+const TIJD_PER_TICK = 0.5;
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* =========================================================
+   SPELFOUT-GENERATOR
+   Genereert varianten van HETZELFDE woord met kleine spelfouten.
+   ========================================================= */
+function maakSpelfouten(woord, aantal) {
+  const klinkers = ['a','e','i','o','u','ä','ö','ü'];
+  const medeklinkers = ['b','c','d','f','g','h','k','l','m','n','p','r','s','t','w','z'];
+
+  const varianten = new Set();
+
+  // 1) Dubbele medeklinker weghalen
+  for (let i = 0; i < woord.length - 1; i++) {
+    if (woord[i] === woord[i+1] && medeklinkers.includes(woord[i].toLowerCase())) {
+      varianten.add(woord.slice(0, i) + woord.slice(i + 1));
+    }
+  }
+
+  // 2) Dubbele medeklinker toevoegen na een klinker
+  for (let i = 1; i < woord.length; i++) {
+    const prev = woord[i-1].toLowerCase();
+    const cur = woord[i].toLowerCase();
+    if (klinkers.includes(prev) && medeklinkers.includes(cur) && woord[i] !== woord[i-1]) {
+      varianten.add(woord.slice(0, i) + woord[i] + woord.slice(i));
+    }
+  }
+
+  // 3) Klinkerverwisseling (ä↔a, ö↔o, ü↔u, e↔i, ie↔ei)
+  const klinkerMap = { 'ä':'a', 'a':'ä', 'ö':'o', 'o':'ö', 'ü':'u', 'u':'ü', 'e':'i', 'i':'e' };
+  for (let i = 0; i < woord.length; i++) {
+    const c = woord[i].toLowerCase();
+    if (klinkerMap[c]) {
+      const vervang = woord[i] === woord[i].toUpperCase()
+        ? klinkerMap[c].toUpperCase()
+        : klinkerMap[c];
+      varianten.add(woord.slice(0, i) + vervang + woord.slice(i + 1));
+    }
+  }
+
+  // 4) Aangrenzende letters verwisselen (niet bij spaties)
+  for (let i = 0; i < woord.length - 1; i++) {
+    if (woord[i] !== ' ' && woord[i+1] !== ' ' && woord[i].toLowerCase() !== woord[i+1].toLowerCase()) {
+      varianten.add(woord.slice(0, i) + woord[i+1] + woord[i] + woord.slice(i + 2));
+    }
+  }
+
+  // 5) ie ↔ ei
+  if (woord.includes('ie')) varianten.add(woord.replace('ie', 'ei'));
+  if (woord.includes('ei')) varianten.add(woord.replace('ei', 'ie'));
+
+  // 6) ß ↔ ss
+  if (woord.includes('ß')) varianten.add(woord.replace('ß', 'ss'));
+  if (woord.includes('ss')) varianten.add(woord.replace('ss', 'ß'));
+
+  // 7) Hoofdletter fout in zelfstandig naamwoord (alleen het zelfstandig deel)
+  const delen = woord.split(' ');
+  if (delen.length > 1) {
+    const laatste = delen[delen.length - 1];
+    if (/^[A-ZÄÖÜ]/.test(laatste)) {
+      const aangepast = [...delen];
+      aangepast[aangepast.length - 1] = laatste[0].toLowerCase() + laatste.slice(1);
+      varianten.add(aangepast.join(' '));
+    }
+  }
+
+  // 8) Letter invoegen/weglaten (laatste redmiddel)
+  if (varianten.size < aantal) {
+    for (let i = 1; i < woord.length - 1; i++) {
+      if (woord[i] !== ' ') {
+        varianten.add(woord.slice(0, i) + woord.slice(i + 1));
+      }
+    }
+  }
+
+  // Filter: niet gelijk aan origineel, geen duplicaten
+  const unieke = [...varianten].filter(v => v && v !== woord);
+
+  // Shuffle en pak het gevraagde aantal
+  return shuffle(unieke).slice(0, aantal);
+}
+
+function startSpel() {
+  startScreen.classList.add('hidden');
+  score = 0;
+  ronde = 0;
+  streak = 0;
+  scoreEl.textContent = score;
+  rondeEl.textContent = ronde;
+  streakEl.textContent = streak;
+  volgendeRonde();
+}
+
+function volgendeRonde() {
+  clearInterval(timer);
+  bezig = false;
+  ronde++;
+  rondeEl.textContent = ronde;
+
+  // Kies een willekeurig woord
+  huidigWoord = WOORDEN[Math.floor(Math.random() * WOORDEN.length)];
+
+  // Genereer 3 spelfout-varianten van HETZELFDE woord
+  let fouteVarianten = maakSpelfouten(huidigWoord.de, 3);
+
+  // Fallback als er te weinig varianten zijn
+  let extraPoging = 0;
+  while (fouteVarianten.length < 3 && extraPoging < 50) {
+    extraPoging++;
+    const extra = maakSpelfouten(huidigWoord.de, 3);
+    for (const v of extra) {
+      if (!fouteVarianten.includes(v) && v !== huidigWoord.de) {
+        fouteVarianten.push(v);
+        if (fouteVarianten.length >= 3) break;
+      }
+    }
+  }
+
+  const alleOpties = shuffle([
+    { tekst: huidigWoord.de, correct: true },
+    ...fouteVarianten.slice(0, 3).map(v => ({ tekst: v, correct: false }))
+  ]);
+
+  vraagBox.textContent = huidigWoord.nl;
+
+  // Reset timer
+  tijdOver = MAX_TIJD;
+  timerFill.style.width = '100%';
+  timerFill.style.background = '#10b981';
+
+  // Teken knoppen
+  optiesGrid.innerHTML = '';
+  alleOpties.forEach(optie => {
+    const btn = document.createElement('button');
+    btn.className = 'optie-btn';
+    btn.textContent = optie.tekst;
+    btn.onclick = () => checkAntwoord(btn, optie.correct);
+    optiesGrid.appendChild(btn);
+  });
+
+  // Start timer
+  timer = setInterval(() => {
+    if (bezig) return;
+    tijdOver -= TIJD_PER_TICK;
+    timerFill.style.width = `${Math.max(0, (tijdOver / MAX_TIJD) * 100)}%`;
+
+    if (tijdOver < MAX_TIJD * 0.4) timerFill.style.background = '#ef4444';
+    else if (tijdOver < MAX_TIJD * 0.7) timerFill.style.background = '#fbbf24';
+
+    if (tijdOver <= 0) {
+      clearInterval(timer);
+      timeOut();
+    }
+  }, INTERVAL);
+}
+
+function checkAntwoord(btn, isCorrect) {
+  if (bezig) return;
+  bezig = true;
+  clearInterval(timer);
+
+  if (isCorrect) {
+    btn.classList.add('correct');
+    streak++;
+    const punten = Math.floor((tijdOver / MAX_TIJD) * 100) + 10;
+    score += punten;
+    scoreEl.textContent = score;
+    streakEl.textContent = streak;
+    setTimeout(volgendeRonde, 800);
+  } else {
+    btn.classList.add('wrong');
+    streak = 0;
+    streakEl.textContent = streak;
+
+    // Markeer het juiste antwoord
+    Array.from(optiesGrid.children).forEach(b => {
+      if (b.textContent === huidigWoord.de) b.classList.add('correct');
+    });
+
+    setTimeout(volgendeRonde, 1500);
+  }
+}
+
+function timeOut() {
+  if (bezig) return;
+  bezig = true;
+  streak = 0;
+  streakEl.textContent = streak;
+
+  Array.from(optiesGrid.children).forEach(b => {
+    if (b.textContent === huidigWoord.de) b.classList.add('correct');
+  });
+
+  setTimeout(volgendeRonde, 1500);
+}
+
+startBtn.addEventListener('click', startSpel);
+</script>
+</body>
+</html>

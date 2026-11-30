@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sleepspel: Lernliste A</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0; padding: 0;
+    background: #1e293b;
+    color: #f8fafc;
+    display: flex; flex-direction: column; align-items: center;
+    min-height: 100vh;
+  }
+  header {
+    text-align: center;
+    padding: 15px;
+    width: 100%;
+    background: #0f172a;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+  }
+  h1 { margin: 0; font-size: 1.5em; color: #38bdf8; }
+  #hud {
+    display: flex; gap: 30px; justify-content: center;
+    margin-top: 10px; font-size: 1.1em;
+  }
+  #hud span strong { color: #fbbf24; }
+
+  #game-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 1200px;
+    padding: 20px;
+  }
+
+  #uitleg {
+    text-align: center;
+    color: #cbd5e1;
+    margin-bottom: 15px;
+    font-size: 1em;
+    max-width: 800px;
+  }
+
+  #kolommen {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    width: 100%;
+    margin-bottom: 20px;
+    align-items: start;
+  }
+
+  .kolom {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .kolom-titel {
+    text-align: center;
+    font-weight: bold;
+    color: #38bdf8;
+    font-size: 1.2em;
+    margin-bottom: 5px;
+    padding-bottom: 5px;
+    border-bottom: 2px solid #334155;
+  }
+
+  .zin-item {
+    background: #334155;
+    border: 2px solid #475569;
+    padding: 15px;
+    border-radius: 10px;
+    font-size: 1.05em;
+    line-height: 1.5;
+    transition: background 0.15s, border-color 0.15s;
+    position: relative;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    display: flex;
+    align-items: center;
+    min-height: 80px;
+  }
+  
+  /* De extra spatie voor het dikgedrukte woord */
+  .zin-item strong {
+    color: #fbbf24;
+    margin-left: 5px; 
+  }
+  
+  .zin-item.drag-over {
+    border-color: #fbbf24;
+    border-style: dashed;
+    background: #422006;
+  }
+  .zin-item.matched {
+    background: #065f46;
+    border-color: #10b981;
+    opacity: 0.8;
+  }
+  .zin-item.matched::after {
+    content: "✓";
+    position: absolute;
+    right: 15px;
+    top: 15px;
+    color: #10b981;
+    font-weight: bold;
+    font-size: 1.2em;
+  }
+
+  .sleep-item {
+    background: #1e293b;
+    border: 2px solid #38bdf8;
+    padding: 12px 20px;
+    border-radius: 8px;
+    cursor: grab;
+    font-size: 1.1em;
+    font-weight: bold;
+    text-align: center;
+    transition: transform 0.1s, background 0.15s, border-color 0.15s;
+    user-select: none;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+  }
+  .sleep-item:hover {
+    background: #0ea5e9;
+    color: #0f172a;
+    transform: translateY(-2px);
+  }
+  .sleep-item.dragging {
+    opacity: 0.4;
+    cursor: grabbing;
+  }
+  .sleep-item.matched {
+    display: none;
+  }
+
+  #status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    margin-top: 10px;
+    min-height: 50px;
+  }
+
+  #voortgang {
+    font-size: 1.1em;
+    color: #cbd5e1;
+  }
+  #voortgang strong { color: #fbbf24; }
+
+  #opnieuw-btn {
+    background: #10b981;
+    color: white;
+    border: none;
+    padding: 12px 30px;
+    font-size: 1.1em;
+    font-weight: bold;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform 0.15s, background 0.15s;
+    display: none;
+    font-family: inherit;
+  }
+  #opnieuw-btn:hover {
+    background: #059669;
+    transform: scale(1.05);
+  }
+  #opnieuw-btn.zichtbaar {
+    display: inline-block;
+  }
+
+  #klaar-melding {
+    text-align: center;
+    font-size: 1.5em;
+    color: #10b981;
+    font-weight: bold;
+    margin-top: 15px;
+    min-height: 30px;
+  }
+
+  @media (max-width: 800px) {
+    #kolommen { gap: 20px; }
+    .zin-item { font-size: 0.95em; padding: 10px; min-height: 60px; }
+    .sleep-item { font-size: 1em; padding: 10px 15px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🔀 Sleepspel: Lernliste A</h1>
+  <div id="hud">
+    <span>Ronde: <strong id="ronde">0</strong></span>
+    <span>Correct: <strong id="correct">0</strong> / 10</span>
+  </div>
+</header>
+
+<div id="game-container">
+  <div id="uitleg">
+    Lees de Duitse zinnen links. Sleep de juiste Nederlandse vertaling van het <strong>dikgedrukte woord</strong> naar de zin.
+  </div>
+
+  <div id="kolommen">
+    <div class="kolom">
+      <div class="kolom-titel">🇩🇪 Duitse Zinnen</div>
+      <div id="kolom-zinnen"></div>
+    </div>
+    <div class="kolom">
+      <div class="kolom-titel">🇳🇱 Nederlandse Vertalingen</div>
+      <div id="kolom-vertalingen"></div>
+    </div>
+  </div>
+
+  <div id="klaar-melding"></div>
+
+  <div id="status-bar">
+    <div id="voortgang">Voortgang: <strong id="voortgang-tekst">0 / 10</strong></div>
+    <button id="opnieuw-btn">Opnieuw</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   WOORDENLIJST (Lernliste A - Beiträge 1 & 2)
+   ========================================================= */
+const WOORDEN = [
+  { id: 1, deZin: "Kreuzberg liegt im Zentrum und ist total <strong>angesagt</strong>.", nl: "hip, populair" },
+  { id: 2, deZin: "Ich mag an Kreuzberg die <strong>Vielfalt</strong>.", nl: "de veelzijdigheid, de diversiteit" },
+  { id: 3, deZin: "Kreuzberg ist ein <strong>Schmelztiegel</strong>.", nl: "de smeltkroes" },
+  { id: 4, deZin: "Das Maifest wird vom <strong>Bezirk</strong> organisiert.", nl: "de wijk, het district" },
+  { id: 5, deZin: "Das Maifest ist ein Gegengewicht zur <strong>Randale</strong>.", nl: "de rellen" },
+  { id: 6, deZin: "Möhren wachsen in der Erde? Das ist ja <strong>ekelhaft</strong>!", nl: "walgelijk, verschrikkelijk" },
+  { id: 7, deZin: "„Türkiyemspor“ begann als Verein für türkische <strong>Einwanderer</strong>.", nl: "de immigrant" },
+  { id: 8, deZin: "Der Street Food Thursday kommt <strong>gut an</strong>.", nl: "goed aanslaan" },
+  { id: 9, deZin: "Bei einer <strong>Stadtführung</strong> sieht man die wichtigsten Sehenswürdigkeiten einer Stadt.", nl: "de stadsrondrit" },
+  { id: 10, deZin: "Auch <strong>Einheimische</strong> können ihre Stadt so neu kennenlernen.", nl: "de ingezetene, de bewoner" }
+];
+
+// DOM
+const kolomZinnen = document.getElementById('kolom-zinnen');
+const kolomVertalingen = document.getElementById('kolom-vertalingen');
+const rondeEl = document.getElementById('ronde');
+const correctEl = document.getElementById('correct');
+const voortgangTekst = document.getElementById('voortgang-tekst');
+const opnieuwBtn = document.getElementById('opnieuw-btn');
+const klaarMelding = document.getElementById('klaar-melding');
+
+// State
+let ronde = 0;
+let correctAantal = 0;
+let totaalDezeRonde = 10;
+let gesleeptItem = null;
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startRonde() {
+  ronde++;
+  rondeEl.textContent = ronde;
+  correctAantal = 0;
+  totaalDezeRonde = WOORDEN.length;
+  correctEl.textContent = correctAantal;
+  voortgangTekst.textContent = `0 / ${totaalDezeRonde}`;
+  klaarMelding.textContent = '';
+  opnieuwBtn.classList.remove('zichtbaar');
+  
+  kolomZinnen.innerHTML = '';
+  kolomVertalingen.innerHTML = '';
+
+  const zinnen = [...WOORDEN];
+
+  zinnen.forEach(item => {
+    const el = document.createElement('div');
+    el.className = 'zin-item';
+    el.innerHTML = item.deZin; 
+    el.dataset.id = item.id;
+    el.addEventListener('dragover', onDragOver);
+    el.addEventListener('dragleave', onDragLeave);
+    el.addEventListener('drop', onDrop);
+    kolomZinnen.appendChild(el);
+  });
+
+  const vertalingen = shuffle([...WOORDEN]);
+  
+  vertalingen.forEach(item => {
+    const el = document.createElement('div');
+    el.className = 'sleep-item';
+    el.draggable = true;
+    el.textContent = item.nl;
+    el.dataset.id = item.id;
+    el.addEventListener('dragstart', onDragStart);
+    el.addEventListener('dragend', onDragEnd);
+    kolomVertalingen.appendChild(el);
+  });
+}
+
+function onDragStart(e) {
+  gesleeptItem = this;
+  this.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', this.dataset.id);
+}
+
+function onDragEnd(e) {
+  this.classList.remove('dragging');
+  document.querySelectorAll('.zin-item.drag-over').forEach(el => el.classList.remove('drag-over'));
+  gesleeptItem = null;
+}
+
+function onDragOver(e) {
+  if (gesleeptItem && !this.classList.contains('matched')) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    this.classList.add('drag-over');
+  }
+}
+
+function onDragLeave(e) {
+  this.classList.remove('drag-over');
+}
+
+function onDrop(e) {
+  e.preventDefault();
+  this.classList.remove('drag-over');
+
+  if (!gesleeptItem) return;
+
+  const bronId = gesleeptItem.dataset.id;
+  const doelId = this.dataset.id;
+
+  if (bronId === doelId) {
+    this.classList.add('matched');
+    gesleeptItem.classList.add('matched');
+    this.draggable = false;
+    
+    correctAantal++;
+    correctEl.textContent = correctAantal;
+    voortgangTekst.textContent = `${correctAantal} / ${totaalDezeRonde}`;
+
+    if (correctAantal === totaalDezeRonde) {
+      klaarMelding.textContent = '🎉 Alle 10 correct! Goed gedaan!';
+      opnieuwBtn.classList.add('zichtbaar');
+    }
+  } else {
+    this.style.background = '#7f1d1d';
+    this.style.borderColor = '#ef4444';
+    setTimeout(() => {
+      this.style.background = '';
+      this.style.borderColor = '';
+    }, 400);
+  }
+}
+
+opnieuwBtn.addEventListener('click', startRonde);
+
+// Start
+startRonde();
+</script>
+</body>
+</html>

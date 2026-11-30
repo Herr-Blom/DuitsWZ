@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bezorgspel: Lernliste A</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    margin: 0; padding: 0;
+    background: #1d2b1d;
+    color: #fff;
+    display: flex; flex-direction: column; align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+  h1 { font-size: 1.2em; margin: 8px 0 4px; }
+  #hud {
+    display: flex; gap: 22px; flex-wrap: wrap; justify-content: center;
+    background: #0e1a0e; padding: 8px 20px; border-radius: 8px;
+    font-size: 0.95em; margin-bottom: 6px;
+    z-index: 10;
+  }
+  #hud span strong { color: #ffd34d; }
+  
+  /* Nieuwe opdrachtbalk styling */
+  #opdracht {
+    margin: 8px 0 4px;
+    font-size: 1.1em;
+    background: #24361c;
+    padding: 12px 24px;
+    border-radius: 8px;
+    border-left: 6px solid #ffd34d;
+    min-height: 1.4em;
+    max-width: 96vw;
+    text-align: center;
+    z-index: 10;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  #opdracht.actief {
+    background: #3a2e12;
+    border-left: 6px solid #fbbf24;
+    font-size: 1.2em;
+    box-shadow: 0 4px 15px rgba(251, 191, 36, 0.2);
+  }
+  #opdracht strong.dik {
+    color: #fbbf24;
+    font-size: 1.15em;
+  }
+
+  #canvasWrap { position: relative; }
+  canvas {
+    background: #4a6a4a;
+    border: 3px solid #0e1a0e;
+    border-radius: 10px;
+    display: block;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  }
+  #melding {
+    position: absolute;
+    top: 12px; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,0.85);
+    padding: 8px 18px; border-radius: 8px;
+    font-size: 1em; pointer-events: none;
+    opacity: 0; transition: opacity 0.3s;
+    text-align: center; max-width: 90%;
+    border: 1px solid #ffd34d;
+  }
+  #melding.show { opacity: 1; }
+  #modal {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.8);
+    display: none; align-items: center; justify-content: center;
+    z-index: 50; padding: 16px;
+  }
+  #modal.show { display: flex; }
+  .modal-box {
+    background: #fafafa; color: #222;
+    border-radius: 12px; padding: 22px 26px;
+    max-width: 480px; width: 100%;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  }
+  .modal-box h2 { margin-top: 0; font-size: 1.2em; }
+  .modal-box p.uitleg { background: #eef4fb; padding: 10px 14px; border-left: 4px solid #4a7fb5; border-radius: 4px; font-size: 0.95em; }
+  .vraag { margin: 12px 0 6px; font-weight: bold; }
+  .vraag input {
+    width: 100%; font-family: inherit; font-size: 1em;
+    padding: 8px 10px; border: 1.5px solid #999; border-radius: 6px; margin-top: 4px;
+  }
+  .vraag input.correct { border-color: #2e8b2e; background: #d8f5d8; }
+  .vraag input.wrong { border-color: #c0392b; background: #fbdcdc; }
+  .vraag small { display: block; margin-top: 4px; }
+  .modal-btns { display: flex; gap: 10px; margin-top: 16px; }
+  .modal-btns button {
+    flex: 1; padding: 10px 14px; font-family: inherit; font-size: 1em;
+    border: none; border-radius: 6px; cursor: pointer; font-weight: bold;
+  }
+  #btnCheck { background: #4a7fb5; color: #fff; }
+  #btnCheck:hover { background: #35618f; }
+  #btnSluit { background: #ddd; color: #333; display: none; }
+  #btnSluit:hover { background: #ccc; }
+  .controls-hint {
+    font-size: 0.85em; color: #bcd6bc; margin: 2px 0 8px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<h1>🚗 Bezorgspel: Lernliste A</h1>
+<div class="controls-hint">Rijden: <strong>pijltjes</strong> of <strong>WASD</strong> &nbsp;|&nbsp; Haal een Duits pakketje op en breng het naar de juiste Nederlandse vertaling. Pas op voor de politie!</div>
+
+<div id="hud">
+  <span>Punten: <strong id="score">0</strong></span>
+  <span>Bezorgd: <strong id="bezorgd">0</strong></span>
+  <span>Bij je: <strong id="bijJe">geen</strong></span>
+  <span>Politie: <strong id="politieStatus">rustig</strong></span>
+</div>
+
+<div id="opdracht">Opdracht: <strong>laden...</strong></div>
+
+<div id="canvasWrap">
+  <canvas id="game" width="960" height="600"></canvas>
+  <div id="melding"></div>
+</div>
+
+<div id="modal">
+  <div class="modal-box">
+    <h2>👮 Je bent gepakt!</h2>
+    <p class="uitleg">Je moet 3 woorden vertalen naar het Duits om verder te mogen.</p>
+    <div id="vragen"></div>
+    <div class="modal-btns">
+      <button id="btnCheck">Controleer</button>
+      <button id="btnSluit">Verder rijden</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   WOORDENLIJST (Lernliste A)
+   ========================================================= */
+const WOORDEN = [
+  { nl: "hip, populair", deZin: "Kreuzberg liegt im Zentrum und ist total <strong>angesagt</strong>.", de: "angesagt" },
+  { nl: "de veelzijdigheid, de diversiteit", deZin: "Ich mag an Kreuzberg die <strong>Vielfalt</strong>.", de: "Vielfalt" },
+  { nl: "de smeltkroes", deZin: "Kreuzberg ist ein <strong>Schmelztiegel</strong>.", de: "Schmelztiegel" },
+  { nl: "de wijk, het district", deZin: "Das Maifest wird vom <strong>Bezirk</strong> organisiert.", de: "Bezirk" },
+  { nl: "de rellen", deZin: "Das Maifest ist ein Gegengewicht zur <strong>Randale</strong>.", de: "Randale" },
+  { nl: "walgelijk, verschrikkelijk", deZin: "Möhren wachsen in der Erde? Das ist ja <strong>ekelhaft</strong>!", de: "ekelhaft" },
+  { nl: "de immigrant", deZin: "„Türkiyemspor“ begann als Verein für türkische <strong>Einwanderer</strong>.", de: "Einwanderer" },
+  { nl: "goed aanslaan", deZin: "Der Street Food Thursday kommt <strong>gut an</strong>.", de: "gut an" },
+  { nl: "de stadsrondrit", deZin: "Bei einer <strong>Stadtführung</strong> sieht man die wichtigsten Sehenswürdigkeiten.", de: "Stadtführung" },
+  { nl: "de ingezetene, de bewoner", deZin: "Auch <strong>Einheimische</strong> können ihre Stadt so neu kennenlernen.", de: "Einheimische" }
+];
+
+/* ================= Spelconfiguratie ================= */
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const VW = canvas.width, VH = canvas.height;   
+const WW = 1400, WH = 1000;                    // Speelveld grootte
+
+const AUTO_SNELHEID = 3.6;
+const POLITIE_SNELHEID = 2.0;
+const POLITIE_START_AFSTAND = 300;
+const MIN_PAKKETJES = 5;
+const MAX_PAKKETJES = 8;
+
+const scoreEl = document.getElementById('score');
+const bezorgdEl = document.getElementById('bezorgd');
+const bijJeEl = document.getElementById('bijJe');
+const politieStatusEl = document.getElementById('politieStatus');
+const opdrachtEl = document.getElementById('opdracht');
+const meldingEl = document.getElementById('melding');
+
+let score = 0;
+let bezorgd = 0;
+let spelActief = true;
+let inVertaalModus = false;
+
+let camera = { x: 0, y: 0 };
+const speler = { x: WW/2, y: WH/2, hoek: -Math.PI/2, breedte: 26, hoogte: 16 };
+
+let huizen = [];          
+let bomen = [];           
+let pakketjes = [];       
+let brengplekken = [];    
+let gedragenPakketje = null;   
+
+let politie = [];         
+let keys = {};
+
+window.addEventListener('keydown', e => {
+  keys[e.key.toLowerCase()] = true;
+  if (["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase())) e.preventDefault();
+});
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+function randomInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function afstand(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+function shuffle(arr) { const a = arr.slice(); for (let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function toonMelding(tekst, duur = 1800) {
+  meldingEl.innerHTML = tekst;
+  meldingEl.classList.add('show');
+  clearTimeout(toonMelding._t);
+  toonMelding._t = setTimeout(() => meldingEl.classList.remove('show'), duur);
+}
+
+function bouwWereld() {
+  huizen = [];
+  bomen = [];
+
+  const stepX = 200;
+  const stepY = 200;
+  for (let gx = 150; gx < WW - 150; gx += stepX) {
+    for (let gy = 150; gy < WH - 150; gy += stepY) {
+      if (Math.random() < 0.20) continue; 
+      
+      if (Math.random() < 0.30) {
+        bomen.push({ x: gx + randomInt(-40,40), y: gy + randomInt(-40,40), r: randomInt(16, 26) });
+      } else {
+        const w = randomInt(70, 120);
+        const h = randomInt(60, 100);
+        huizen.push({
+          x: gx - w/2 + randomInt(-20, 20),
+          y: gy - h/2 + randomInt(-20, 20),
+          w, h,
+          kleur: ['#a75a3a','#8c5a4a','#b07a5a','#9c6b4a','#7a5a4a','#c07a5a'][randomInt(0,5)],
+          dakKleur: ['#5a2a1a','#4a2a2a','#6a3a2a','#3a2a2a'][randomInt(0,3)]
+        });
+      }
+    }
+  }
+
+  for (let i = 0; i < 40; i++) {
+    bomen.push({ x: randomInt(20, WW-20), y: randomInt(20, WH-20), r: randomInt(14, 24) });
+  }
+
+  huizen = huizen.filter(h => afstand({x:h.x+h.w/2,y:h.y+h.h/2}, speler) > 130);
+  bomen = bomen.filter(b => afstand(b, speler) > 90);
+}
+
+function botstMetWereld(x, y) {
+  const r = 14; 
+  for (const h of huizen) {
+    const cx = Math.max(h.x, Math.min(x, h.x + h.w));
+    const cy = Math.max(h.y, Math.min(y, h.y + h.h));
+    if (Math.hypot(x - cx, y - cy) < r) return true;
+  }
+  for (const b of bomen) {
+    if (Math.hypot(x - b.x, y - b.y) < b.r + r - 4) return true;
+  }
+  return false;
+}
+
+function willekeurigeVrijePlek(minAfstandTotSpeler = 100, checkPakketjes = true) {
+  let x, y, poging = 0;
+  do {
+    x = randomInt(60, WW-60);
+    y = randomInt(60, WH-60);
+    poging++;
+    if (poging > 300) break; 
+  } while (
+    botstMetWereld(x, y) ||
+    (minAfstandTotSpeler && afstand({x,y}, speler) < minAfstandTotSpeler) ||
+    (checkPakketjes && pakketjes.some(p => afstand({x,y}, p) < 80)) ||
+    brengplekken.some(b => afstand({x,y}, b) < 80)
+  );
+  return { x, y };
+}
+
+function maakBrengplekken() {
+  brengplekken = [];
+  // We willen alle woorden op de kaart hebben, of iig een groot deel
+  const keuzes = shuffle(WOORDEN); 
+  keuzes.forEach(w => {
+    const plek = willekeurigeVrijePlek(150, true);
+    // De brengplek toont de Nederlandse vertaling
+    brengplekken.push({ x: plek.x, y: plek.y, nl: w.nl, de: w.de });
+  });
+}
+
+function spawnPakketje() {
+  const mogelijkeBrengplekken = brengplekken;
+  const gekozenBrengplek = mogelijkeBrengplekken[randomInt(0, mogelijkeBrengplekken.length - 1)];
+  
+  let gevondenWoord = WOORDEN.find(w => w.de === gekozenBrengplek.de);
+  if (!gevondenWoord) gevondenWoord = WOORDEN[0]; 
+
+  const plek = willekeurigeVrijePlek(200, true);
+  pakketjes.push({
+    x: plek.x, y: plek.y,
+    nl: gevondenWoord.nl,
+    de: gevondenWoord.de,
+    deZin: gevondenWoord.deZin, // We slaan de hele zin op
+    pulse: Math.random() * Math.PI * 2
+  });
+}
+
+function onderhoudPakketjes() {
+  while (pakketjes.length < MIN_PAKKETJES) spawnPakketje();
+  while (pakketjes.length > MAX_PAKKETJES) pakketjes.pop();
+}
+
+function spawnPolitie() {
+  let x, y, poging = 0;
+  do {
+    const hoek = Math.random() * Math.PI * 2;
+    x = speler.x + Math.cos(hoek) * POLITIE_START_AFSTAND;
+    y = speler.y + Math.sin(hoek) * POLITIE_START_AFSTAND;
+    poging++;
+  } while (poging < 30 && (x < 20 || x > WW-20 || y < 20 || y > WH-20 || botstMetWereld(x, y)));
+  
+  x = Math.max(20, Math.min(WW-20, x));
+  y = Math.max(20, Math.min(WH-20, y));
+  politie.push({ x, y, hoek: 0 });
+}
+
+function update() {
+  if (!spelActief || inVertaalModus) return;
+
+  let dx = 0, dy = 0;
+  if (keys['arrowleft'] || keys['a']) dx -= 1;
+  if (keys['arrowright'] || keys['d']) dx += 1;
+  if (keys['arrowup'] || keys['w']) dy -= 1;
+  if (keys['arrowdown'] || keys['s']) dy += 1;
+
+  if (dx !== 0 || dy !== 0) {
+    const len = Math.hypot(dx, dy);
+    dx /= len; dy /= len;
+    speler.hoek = Math.atan2(dy, dx);
+
+    const nx = speler.x + dx * AUTO_SNELHEID;
+    const ny = speler.y + dy * AUTO_SNELHEID;
+
+    if (!botstMetWereld(nx, speler.y)) speler.x = nx;
+    if (!botstMetWereld(speler.x, ny)) speler.y = ny;
+
+    speler.x = Math.max(15, Math.min(WW - 15, speler.x));
+    speler.y = Math.max(15, Math.min(WH - 15, speler.y));
+  }
+
+  if (!gedragenPakketje) {
+    for (let i = pakketjes.length - 1; i >= 0; i--) {
+      const p = pakketjes[i];
+      if (afstand(speler, p) < 32) {
+        gedragenPakketje = { nl: p.nl, de: p.de, deZin: p.deZin };
+        pakketjes.splice(i, 1);
+        
+        bijJeEl.textContent = p.de;
+        // Toon de hele Duitse zin bovenaan!
+        opdrachtEl.classList.add('actief');
+        opdrachtEl.innerHTML = `📦 Pakketje: ${p.deZin}<br><span style="font-size:0.8em; color:#cbd5e1; margin-top:8px; display:block;">Breng dit naar de juiste Nederlandse vertaling op de kaart.</span>`;
+        
+        toonMelding(`📦 Pakketje opgehaald: ${p.de}`, 2200);
+        break;
+      }
+    }
+  }
+
+  if (gedragenPakketje) {
+    for (const b of brengplekken) {
+      // Check of de Duitse sleutel overeenkomt en of we dichtbij genoeg zijn
+      if (b.de === gedragenPakketje.de && afstand(speler, b) < 42) {
+        score += 10;
+        bezorgd++;
+        scoreEl.textContent = score;
+        bezorgdEl.textContent = bezorgd;
+        
+        toonMelding(`✅ Goed bezorgd! +10 punten`, 1800);
+        
+        gedragenPakketje = null;
+        bijJeEl.textContent = 'geen';
+        opdrachtEl.classList.remove('actief');
+        opdrachtEl.innerHTML = `📦 Haal een nieuw pakketje op.`;
+        
+        setTimeout(() => { if (spelActief) onderhoudPakketjes(); }, 400);
+        
+        if (bezorgd % 3 === 0 && politie.length < 4) {
+          spawnPolitie();
+          toonMelding('🚨 Er is politie bijgekomen!', 1500);
+        }
+        break;
+      }
+    }
+  }
+
+  politie.forEach(p => {
+    const hoekNaarSpeler = Math.atan2(speler.y - p.y, speler.x - p.x);
+    p.hoek = hoekNaarSpeler;
+    const nx = p.x + Math.cos(hoekNaarSpeler) * POLITIE_SNELHEID;
+    const ny = p.y + Math.sin(hoekNaarSpeler) * POLITIE_SNELHEID;
+    
+    if (!botstMetWereld(nx, p.y)) p.x = nx;
+    if (!botstMetWereld(p.x, ny)) p.y = ny;
+    
+    p.x = Math.max(15, Math.min(WW - 15, p.x));
+    p.y = Math.max(15, Math.min(WH - 15, p.y));
+
+    if (afstand(p, speler) < 24) {
+      wordGepakt();
+    }
+  });
+
+  if (politie.length === 0) politieStatusEl.textContent = 'rustig';
+  else if (politie.length === 1) politieStatusEl.textContent = '1 auto';
+  else politieStatusEl.textContent = politie.length + " auto's";
+
+  pakketjes.forEach(p => p.pulse += 0.05);
+  brengplekken.forEach(b => b.pulse = (b.pulse || 0) + 0.05);
+
+  camera.x = Math.max(0, Math.min(WW - VW, speler.x - VW/2));
+  camera.y = Math.max(0, Math.min(WH - VH, speler.y - VH/2));
+
+  onderhoudPakketjes();
+}
+
+function wordGepakt() {
+  if (inVertaalModus) return;
+  inVertaalModus = true;
+  spelActief = false;
+  score = Math.max(0, score - 15);
+  scoreEl.textContent = score;
+  toonMelding('👮 Gepakt! -15 punten. Vertaal 3 woorden!', 2200);
+  politie = []; 
+
+  const vragen = shuffle(WOORDEN).slice(0, 3);
+  const container = document.getElementById('vragen');
+  container.innerHTML = '';
+  vragen.forEach((w, i) => {
+    const div = document.createElement('div');
+    div.className = 'vraag';
+    div.innerHTML = `
+      <label>${i+1}. ${w.nl} → <em>(Duits)</em>
+        <input type="text" data-de="${w.de}" placeholder="Typ de Duitse vertaling...">
+        <small></small>
+      </label>`;
+    container.appendChild(div);
+  });
+
+  document.getElementById('modal').classList.add('show');
+  document.getElementById('btnSluit').style.display = 'none';
+  document.getElementById('btnCheck').style.display = 'block';
+  document.getElementById('btnCheck').onclick = checkVertaalAntwoorden;
+}
+
+function checkVertaalAntwoorden() {
+  const inputs = document.querySelectorAll('#vragen input');
+  let allesGoed = true;
+  inputs.forEach(inp => {
+    const juist = inp.dataset.de.trim().toLowerCase();
+    const ingetypt = inp.value.trim().toLowerCase();
+    const small = inp.nextElementSibling;
+    if (ingetypt === juist) {
+      inp.className = 'correct';
+      small.textContent = '✅ Goed!';
+      small.style.color = '#2e8b2e';
+    } else {
+      inp.className = 'wrong';
+      small.textContent = `❌ Juiste antwoord: ${inp.dataset.de}`;
+      small.style.color = '#c0392b';
+      allesGoed = false;
+    }
+  });
+  toonMelding(allesGoed ? '✅ Alle woorden goed!' : '❌ Nog niet alles goed, maar je mag verder.', 1800);
+  document.getElementById('btnCheck').style.display = 'none';
+  document.getElementById('btnSluit').style.display = 'block';
+  document.getElementById('btnSluit').onclick = sluitModal;
+}
+
+function sluitModal() {
+  document.getElementById('modal').classList.remove('show');
+  inVertaalModus = false;
+  spelActief = true;
+  setTimeout(() => { if (spelActief) spawnPolitie(); }, 4000);
+}
+
+function drawAuto(x, y, hoek, kleur, isPolitie = false) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(hoek);
+
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(2, 3, 16, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = kleur;
+  ctx.beginPath();
+  ctx.roundRect(-16, -10, 32, 20, 5);
+  ctx.fill();
+
+  ctx.fillStyle = '#9fd3ff';
+  ctx.beginPath();
+  ctx.roundRect(4, -7, 8, 14, 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.15)';
+  ctx.beginPath();
+  ctx.roundRect(-10, -7, 12, 14, 3);
+  ctx.fill();
+
+  ctx.fillStyle = '#222';
+  [[-9,-10],[-9,10],[9,-10],[9,10]].forEach(([wx, wy]) => {
+    ctx.beginPath();
+    ctx.roundRect(wx - 3, wy - 2.5, 6, 5, 2);
+    ctx.fill();
+  });
+
+  if (isPolitie) {
+    ctx.fillStyle = (Math.floor(Date.now() / 200) % 2 === 0) ? '#ff3b3b' : '#3b6bff';
+    ctx.beginPath();
+    ctx.arc(0, 0, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function tekenHuis(h) {
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.fillRect(h.x + 4, h.y + 6, h.w, h.h);
+  
+  ctx.fillStyle = h.kleur;
+  ctx.fillRect(h.x, h.y, h.w, h.h);
+  
+  ctx.fillStyle = h.dakKleur;
+  ctx.beginPath();
+  ctx.moveTo(h.x - 6, h.y + 4);
+  ctx.lineTo(h.x + h.w/2, h.y - 22);
+  ctx.lineTo(h.x + h.w + 6, h.y + 4);
+  ctx.closePath();
+  ctx.fill();
+  
+  ctx.fillStyle = '#3a2010';
+  ctx.fillRect(h.x + h.w/2 - 8, h.y + h.h - 22, 16, 22);
+  
+  ctx.fillStyle = '#a8d8ff';
+  ctx.fillRect(h.x + 8, h.y + 14, 14, 14);
+  ctx.fillRect(h.x + h.w - 22, h.y + 14, 14, 14);
+  ctx.strokeStyle = '#3a2010';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(h.x + 8, h.y + 14, 14, 14);
+  ctx.strokeRect(h.x + h.w - 22, h.y + 14, 14, 14);
+}
+
+function tekenBoom(b) {
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath();
+  ctx.ellipse(b.x + 4, b.y + 6, b.r, b.r * 0.7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  
+  ctx.fillStyle = '#4a2a1a';
+  ctx.fillRect(b.x - 3, b.y + b.r - 6, 6, b.r * 0.6);
+  
+  ctx.fillStyle = '#2e5a2e';
+  ctx.beginPath();
+  ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+  ctx.fill();
+  
+  ctx.fillStyle = '#3e7a3e';
+  ctx.beginPath();
+  ctx.arc(b.x - b.r*0.3, b.y - b.r*0.3, b.r*0.6, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function tekenPakketje(p) {
+  const pulse = 1 + Math.sin(p.pulse) * 0.08;
+  const r = 18 * pulse;
+
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, r + 8, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(201,138,58,0.3)';
+  ctx.fill();
+
+  ctx.fillStyle = '#c98a3a';
+  ctx.strokeStyle = '#7a5220';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(p.x - r*0.8, p.y - r*0.8, r*1.6, r*1.6, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = '#ffe9a8';
+  ctx.beginPath();
+  ctx.moveTo(p.x, p.y - r*0.8);
+  ctx.lineTo(p.x, p.y + r*0.8);
+  ctx.moveTo(p.x - r*0.8, p.y);
+  ctx.lineTo(p.x + r*0.8, p.y);
+  ctx.stroke();
+
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 12px Georgia';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  // Toon het Duitse woord op het pakketje
+  ctx.fillText(p.de, p.x, p.y + r + 14);
+}
+
+function tekenBrengplek(b) {
+  const pulse = 1 + Math.sin((b.pulse||0)) * 0.04;
+  const r = 34 * pulse;
+
+  ctx.beginPath();
+  ctx.arc(b.x, b.y, r + 8, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(100,180,255,0.12)';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
+  ctx.fillStyle = '#24361c';
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#6fa8dc'; 
+  ctx.stroke();
+
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 12px Georgia'; 
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  
+  // Toon de Nederlandse vertaling op de brengplek
+  if (b.nl.length > 12) {
+      ctx.font = 'bold 10px Georgia';
+  }
+  
+  ctx.fillText(b.nl, b.x, b.y);
+}
+
+function tekenWereld() {
+  ctx.fillStyle = '#4a6a4a';
+  ctx.fillRect(0, 0, VW, VH);
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.lineWidth = 1;
+  const gridSize = 60;
+  const startX = -((camera.x) % gridSize);
+  const startY = -((camera.y) % gridSize);
+  for (let x = startX; x < VW; x += gridSize) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, VH); ctx.stroke();
+  }
+  for (let y = startY; y < VH; y += gridSize) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(VW, y); ctx.stroke();
+  }
+
+  ctx.save();
+  ctx.translate(-camera.x, -camera.y);
+
+  ctx.strokeStyle = '#2a3a2a';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(0, 0, WW, WH);
+
+  brengplekken.forEach(tekenBrengplek);
+  huizen.forEach(tekenHuis);
+  bomen.forEach(tekenBoom);
+  pakketjes.forEach(tekenPakketje);
+
+  if (spelActief || inVertaalModus) {
+    drawAuto(speler.x, speler.y, speler.hoek, '#ffd34d');
+    if (gedragenPakketje) {
+      ctx.fillStyle = '#c98a3a';
+      ctx.strokeStyle = '#7a5220';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(speler.x - 9, speler.y - 40, 18, 14, 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#ffe9a8';
+      ctx.beginPath();
+      ctx.moveTo(speler.x, speler.y - 40);
+      ctx.lineTo(speler.x, speler.y - 26);
+      ctx.moveTo(speler.x - 9, speler.y - 33);
+      ctx.lineTo(speler.x + 9, speler.y - 33);
+      ctx.stroke();
+    }
+  }
+
+  politie.forEach(p => drawAuto(p.x, p.y, p.hoek, '#2b2b2b', true));
+
+  ctx.restore(); 
+}
+
+function gameLoop() {
+  update();
+  tekenWereld();
+  requestAnimationFrame(gameLoop);
+}
+
+/* ================= Start het spel ================= */
+bouwWereld();
+maakBrengplekken();
+onderhoudPakketjes();
+spawnPolitie(); 
+gameLoop();
+</script>
+</body>
+</html>
