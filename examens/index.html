@@ -18,6 +18,18 @@ header { text-align: center; margin-bottom: 30px; }
 header h1 { font-size: clamp(28px, 5vw, 42px); margin-bottom: 10px; }
 header p { color: #b8c5df; font-size: 16px; }
 
+.sectie-titel {
+    max-width: 700px;
+    margin: 34px auto 14px;
+    font-size: clamp(18px, 3vw, 22px);
+    font-weight: 700;
+    color: #dbeafe;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    border-left: 4px solid #38BDF8;
+    padding-left: 12px;
+}
+
 .list-container {
     max-width: 700px;
     margin: auto;
@@ -122,6 +134,18 @@ header p { color: #b8c5df; font-size: 16px; }
 }
 .tv-2022-2:hover { box-shadow: 0 12px 28px rgba(244,114,182,0.55); }
 
+/* ===== Examenidioom: goud/teal ===== */
+.idioom-1 {
+    background: linear-gradient(135deg, #FACC15, #CA8A04);
+    box-shadow: 0 6px 18px rgba(250,204,21,0.35);
+}
+.idioom-1:hover { box-shadow: 0 12px 28px rgba(250,204,21,0.55); }
+.idioom-2 {
+    background: linear-gradient(135deg, #2DD4BF, #0F766E);
+    box-shadow: 0 6px 18px rgba(45,212,191,0.35);
+}
+.idioom-2:hover { box-shadow: 0 12px 28px rgba(45,212,191,0.55); }
+
 @media (max-width: 520px) {
     .list-container { grid-template-columns: 1fr; }
 }
@@ -131,8 +155,28 @@ header p { color: #b8c5df; font-size: 16px; }
 
 <header>
     <h1>📚 Examens</h1>
-    <p>Kies een tijdvak</p>
+    <p>Kies een tijdvak of oefen met Examenidioom</p>
 </header>
+
+<!-- ================= EXAMENIDIOOM ================= -->
+<h2 class="sectie-titel">Examenidioom Duits Vmbo-t 4</h2>
+
+<main class="list-container">
+
+    <a href="examenidioomt4woorden/index.html" class="list-item idioom-1">
+        <strong>Woorden</strong>
+        <span>Oefen de Duitse woorden</span>
+    </a>
+
+    <a href="examenidioomt4zinnen/index.html" class="list-item idioom-2">
+        <strong>Zinnen</strong>
+        <span>Oefen de Duitse zinnen en vraagopdrachten</span>
+    </a>
+
+</main>
+
+<!-- ================= EXAMENS ================= -->
+<h2 class="sectie-titel">Examens per tijdvak</h2>
 
 <main class="list-container">
 

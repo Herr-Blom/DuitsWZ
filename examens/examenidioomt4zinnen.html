@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<title>Examenidioom Duits Vmbo-t 4 - Zinnen</title>
+<style>
+  :root {
+    --blauw: #1e3a8a;
+    --blauw-licht: #dbeafe;
+    --groen: #15803d;
+    --groen-licht: #dcfce7;
+    --rood: #b91c1c;
+    --rood-licht: #fee2e2;
+    --grijs: #f8fafc;
+    --rand: #cbd5e1;
+    --tekst: #1e293b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 24px 16px 48px;
+    background: linear-gradient(180deg, #eef2ff 0%, #f8fafc 300px);
+    color: var(--tekst);
+    line-height: 1.5;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  h1 {
+    font-size: 1.7em;
+    font-weight: 700;
+    color: var(--blauw);
+    margin: 0 0 8px;
+    letter-spacing: -0.3px;
+  }
+  h1 span {
+    display: inline-block;
+    padding-bottom: 6px;
+    border-bottom: 3px solid var(--blauw);
+  }
+  .intro {
+    font-size: 0.95em;
+    color: #475569;
+    margin: 0 auto;
+    max-width: 560px;
+  }
+  .card {
+    background: #ffffff;
+    border: 1px solid var(--rand);
+    border-radius: 12px;
+    padding: 20px 22px;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 8px rgba(30, 58, 138, 0.06);
+  }
+  .item {
+    margin-bottom: 16px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--grijs);
+    border: 1px solid #e2e8f0;
+    transition: border-color 0.2s;
+  }
+  .item:focus-within {
+    border-color: var(--blauw);
+    background: #ffffff;
+  }
+  .duits {
+    font-weight: 600;
+    display: block;
+    margin-bottom: 8px;
+    color: #0f172a;
+    font-size: 1.02em;
+  }
+  .duits b {
+    color: var(--blauw);
+    font-weight: 700;
+    background: var(--blauw-licht);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  input[type=text] {
+    width: 100%;
+    padding: 9px 12px;
+    font-size: 1em;
+    font-family: inherit;
+    border: 1.5px solid var(--rand);
+    border-radius: 8px;
+    background: #ffffff;
+    color: var(--tekst);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input[type=text]:focus {
+    outline: none;
+    border-color: var(--blauw);
+    box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.15);
+  }
+  .feedback {
+    margin-top: 7px;
+    font-size: 0.92em;
+    font-weight: 500;
+  }
+  .feedback.goed {
+    color: var(--groen);
+    background: var(--groen-licht);
+    padding: 5px 10px;
+    border-radius: 6px;
+    display: inline-block;
+  }
+  .feedback.fout {
+    color: var(--rood);
+    background: var(--rood-licht);
+    padding: 5px 10px;
+    border-radius: 6px;
+    display: inline-block;
+  }
+  .knoppen {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+  button {
+    padding: 11px 22px;
+    font-size: 1em;
+    font-family: inherit;
+    font-weight: 600;
+    border-radius: 9px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.2s, background 0.2s;
+  }
+  button:active { transform: translateY(1px); }
+  #controleerBtn {
+    background: var(--blauw);
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(30, 58, 138, 0.3);
+  }
+  #controleerBtn:hover { background: #172e6e; }
+  #opnieuwBtn {
+    background: #e2e8f0;
+    color: #334155;
+  }
+  #opnieuwBtn:hover { background: #cbd5e1; }
+  #resultaat {
+    margin-top: 6px;
+  }
+  .score {
+    font-size: 1.2em;
+    font-weight: 700;
+    padding: 16px 20px;
+    border-radius: 12px;
+    background: var(--blauw-licht);
+    color: var(--blauw);
+    border: 1px solid #bfdbfe;
+  }
+  .score .cijfer {
+    font-size: 1.3em;
+    color: var(--blauw);
+  }
+  .score.negatief {
+    background: var(--rood-licht);
+    color: var(--rood);
+    border-color: #fecaca;
+  }
+  .score.voldoende {
+    background: var(--groen-licht);
+    color: var(--groen);
+    border-color: #bbf7d0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span>Examenidioom Duits Vmbo-t 4 – Zinnen</span></h1>
+  <p class="intro">Vul bij elk dikgedrukt Duits woord of elke vraag de Nederlandse vertaling in. Je krijgt 12 items. 60% goed = 5,5. Per fout gaat er 1 punt van het cijfer af.</p>
+</header>
+
+<div id="oefening" class="card"></div>
+
+<div class="knoppen">
+  <button id="controleerBtn">Controleer</button>
+  <button id="opnieuwBtn">Opnieuw</button>
+</div>
+
+<div id="resultaat"></div>
+
+<script>
+/* ================= DATA ================= */
+const zinnenData = [
+  {duits: "<b>Was ist richtig?</b>", antwoord: "Wat is juist?"},
+  {duits: "<b>Was ist falsch?</b>", antwoord: "Wat is onjuist?"},
+  {duits: "<b>Welche Aussage ist richtig?</b>", antwoord: "Welke uitspraak is juist?"},
+  {duits: "<b>Welche Aussage stimmt?</b>", antwoord: "Welke uitspraak klopt?"},
+  {duits: "<b>Was steht im Text?</b>", antwoord: "Wat staat er in de tekst?"},
+  {duits: "<b>Was wird im Text beschrieben?</b>", antwoord: "Wat wordt in de tekst beschreven?"},
+  {duits: "<b>Worum geht es im Text?</b>", antwoord: "Waar gaat de tekst over?"},
+  {duits: "<b>Was ist das Thema des Textes?</b>", antwoord: "Wat is het onderwerp van de tekst?"},
+  {duits: "<b>Was ist die Hauptaussage?</b>", antwoord: "Wat is de hoofdgedachte?"},
+  {duits: "<b>Was ist die Meinung von ...?</b>", antwoord: "Wat is de mening van ...?"},
+  {duits: "<b>Warum macht ... das?</b>", antwoord: "Waarom doet ... dat?"},
+  {duits: "<b>Weshalb ist ... wichtig?</b>", antwoord: "Waarom is ... belangrijk?"},
+  {duits: "<b>Was bedeutet ...?</b>", antwoord: "Wat betekent ...?"},
+  {duits: "<b>Worüber spricht ...?</b>", antwoord: "Waarover praat ...?"},
+  {duits: "<b>Was erfährt man über ...?</b>", antwoord: "Wat kom je te weten over ...?"},
+  {duits: "<b>Was wird über ... gesagt?</b>", antwoord: "Wat wordt er over ... gezegd?"},
+  {duits: "<b>Wie findet ... das?</b>", antwoord: "Wat vindt ... ervan?"},
+  {duits: "<b>Wie reagiert ... darauf?</b>", antwoord: "Hoe reageert ... daarop?"},
+  {duits: "<b>Was ist der Grund dafür?</b>", antwoord: "Wat is de reden daarvoor?"},
+  {duits: "<b>Welchen Vorteil hat ...?</b>", antwoord: "Welk voordeel heeft ...?"},
+  {duits: "<b>Worauf weist der Text hin?</b>", antwoord: "Waarop wijst de tekst?"},
+  {duits: "<b>Was lässt sich daraus schließen?</b>", antwoord: "Welke conclusie kun je hieruit trekken?"},
+  {duits: "<b>Was wird damit gemeint?</b>", antwoord: "Wat wordt daarmee bedoeld?"},
+  {duits: "<b>Welche Folgen hat das?</b>", antwoord: "Welke gevolgen heeft dat?"},
+  {duits: "<b>Was ist der Unterschied zwischen ...?</b>", antwoord: "Wat is het verschil tussen ...?"},
+  {duits: "<b>Wie stehen ... dazu?</b>", antwoord: "Hoe staan ... daartegenover?"},
+  {duits: "<b>Was halten die Eltern davon?</b>", antwoord: "Wat vinden de ouders daarvan?"},
+  {duits: "<b>Was trifft auf ... zu?</b>", antwoord: "Wat is van toepassing op ...?"},
+  {duits: "<b>Was passt am besten?</b>", antwoord: "Wat past het beste?"},
+  {duits: "<b>Welche Überschrift passt?</b>", antwoord: "Welke titel past?"},
+  {duits: "<b>Was wird kritisiert?</b>", antwoord: "Wat wordt bekritiseerd?"},
+  {duits: "<b>Was überrascht ...?</b>", antwoord: "Wat verbaast ...?"},
+  {duits: "<b>Was hat sich verändert?</b>", antwoord: "Wat is er veranderd?"},
+  {duits: "<b>Was wird als Vorteil genannt?</b>", antwoord: "Wat wordt als voordeel genoemd?"},
+  {duits: "<b>Welche Aussage passt nicht zum Text?</b>", antwoord: "Welke uitspraak past niet bij de tekst?"}
+];
+
+/* ================= LOGICA ================= */
+const AANTAL = 12;
+let huidigeItems = [];
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function kiesItems() {
+  return shuffle(zinnenData).slice(0, AANTAL);
+}
+
+function renderOefening() {
+  huidigeItems = kiesItems();
+  const container = document.getElementById("oefening");
+  container.innerHTML = "";
+  huidigeItems.forEach((item, idx) => {
+    const div = document.createElement("div");
+    div.className = "item";
+    const label = document.createElement("label");
+    label.innerHTML = `<span class="duits">${idx + 1}. ${item.duits}</span>`;
+    const input = document.createElement("input");
+    input.type = "text";
+    input.id = "antwoord_" + idx;
+    input.placeholder = "Vul de Nederlandse vertaling in";
+    const fb = document.createElement("div");
+    fb.className = "feedback";
+    fb.id = "fb_" + idx;
+    div.appendChild(label);
+    div.appendChild(input);
+    div.appendChild(fb);
+    container.appendChild(div);
+  });
+  document.getElementById("resultaat").innerHTML = "";
+}
+
+function normaliseer(s) {
+  return s
+    .toLowerCase()
+    .replace(/[.,!?;:„“"']/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function isGoed(ingevuld, juist) {
+  const a = normaliseer(ingevuld);
+  const b = normaliseer(juist);
+  if (a === b) return true;
+  const woordenB = b.split(" ").filter(w => w.length > 1);
+  if (woordenB.length > 0 && woordenB.every(w => a.includes(w))) return true;
+  return false;
+}
+
+function controleer() {
+  let goed = 0;
+  huidigeItems.forEach((item, idx) => {
+    const input = document.getElementById("antwoord_" + idx);
+    const fb = document.getElementById("fb_" + idx);
+    if (isGoed(input.value, item.antwoord)) {
+      goed++;
+      fb.textContent = "✔ Goed";
+      fb.className = "feedback goed";
+      input.style.borderColor = "#15803d";
+    } else {
+      fb.textContent = "✘ Fout. Juiste antwoord: " + item.antwoord;
+      fb.className = "feedback fout";
+      input.style.borderColor = "#b91c1c";
+    }
+  });
+
+  const totaal = huidigeItems.length;
+  const percentage = goed / totaal;
+  let cijfer = 5.5 + (percentage - 0.6) * 11.25;
+  if (cijfer < 1) cijfer = 1;
+  if (cijfer > 10) cijfer = 10;
+  cijfer = Math.round(cijfer * 10) / 10;
+
+  const resultaat = document.getElementById("resultaat");
+  let klasse = "score";
+  if (cijfer < 5.5) klasse += " negatief";
+  else klasse += " voldoende";
+
+  resultaat.innerHTML = `<div class="${klasse}">${goed} van ${totaal} goed (${Math.round(percentage*100)}%) — Cijfer: <span class="cijfer">${cijfer.toFixed(1)}</span></div>`;
+}
+
+document.getElementById("controleerBtn").addEventListener("click", controleer);
+document.getElementById("opnieuwBtn").addEventListener("click", renderOefening);
+
+renderOefening();
+</script>
+
+</body>
+</html>
