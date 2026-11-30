@@ -53,10 +53,11 @@
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
         }
 
-        .spel-link:hover {
+        .spel-link:hover, .spel-link:focus {
             background-color: #365426;
             transform: translateX(10px);
             box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+            outline: none;
         }
 
         .spel-link span.icon {
@@ -81,70 +82,72 @@
     <h1>🎮 Mijn Spelletjes</h1>
 
     <div class="container">
-        <!-- Zorg ervoor dat de href precies overeenkomt met de bestandsnamen in jouw map -->
         
         <a href="autospelgrammatica2haben.html" class="spel-link">
             <div>
-                <span class="icon">📚</span>
+                <span class="icon" aria-hidden="true">📚</span>
                 <strong>Grammatica 2: Haben</strong>
             </div>
-            <span class="arrow">➔</span>
+            <span class="arrow" aria-hidden="true">➔</span>
         </a>
 
         <a href="autospelhoofdstuk1.html" class="spel-link">
             <div>
-                <span class="icon">📖</span>
+                <span class="icon" aria-hidden="true">📖</span>
                 <strong>Hoofdstuk 1</strong>
             </div>
-            <span class="arrow">➔</span>
+            <span class="arrow" aria-hidden="true">➔</span>
         </a>
 
         <a href="autospelhoofdstuk6deel2.html" class="spel-link">
             <div>
-                <span class="icon">📝</span>
+                <span class="icon" aria-hidden="true">📝</span>
                 <strong>Hoofdstuk 6 (Deel 2)</strong>
             </div>
-            <span class="arrow">➔</span>
+            <span class="arrow" aria-hidden="true">➔</span>
         </a>
 
-        <a href="autospellernlistei-kapitel2vwo4.html" class="spel-link">
+        <!-- AANGEPAST: streepje weggehaald -->
+        <a href="autospellernlisteikapitel2vwo4.html" class="spel-link">
             <div>
-                <span class="icon">🚗</span>
+                <span class="icon" aria-hidden="true">🚗</span>
                 <strong>Autorace: Lernliste I Kapitel 2</strong>
             </div>
-            <span class="arrow">➔</span>
+            <span class="arrow" aria-hidden="true">➔</span>
         </a>
 
-        <a href="autospellettjelernlisteakapitel2vwo4.html" class="spel-link">
+        <!-- AANGEPAST: ttje veranderd in letje -->
+        <a href="autospelletjelernlisteakapitel2vwo4.html" class="spel-link">
             <div>
-                <span class="icon">🏎️</span>
+                <span class="icon" aria-hidden="true">🏎️</span>
                 <strong>Autorace: Lernliste A Kapitel 2</strong>
             </div>
-            <span class="arrow">➔</span>
+            <span class="arrow" aria-hidden="true">➔</span>
         </a>
 
         <a href="woordenaanklikkenkapitel2v4lernlistei.html" class="spel-link">
             <div>
-                <span class="icon">🖱️</span>
+                <span class="icon" aria-hidden="true">🖱️</span>
                 <strong>Woordenaanklikken: Kapitel 2 (Lernliste I)</strong>
             </div>
-            <span class="arrow">➔</span>
+            <span class="arrow" aria-hidden="true">➔</span>
         </a>
 
         <a href="woordenslepenkapitel2v4lernlistei.html" class="spel-link">
             <div>
-                <span class="icon">🧲</span>
+                <span class="icon" aria-hidden="true">🧲</span>
                 <strong>Woordenslepen: Kapitel 2 (Lernliste I)</strong>
             </div>
-            <span class="arrow">➔</span>
+            <span class="arrow" aria-hidden="true">➔</span>
         </a>
 
+        <!-- AANGEPAST: vwo4 veranderd in v4 aan het einde -->
         <a href="woordenslepennaargoedezinnenlernlisteakapitel2v4.html" class="spel-link">
             <div>
-                <span class="icon">📝</span>
+                <span class="icon" aria-hidden="true">✍️</span>
                 <strong>Zinnen Slepen: Lernliste A Kapitel 2</strong>
             </div>
-            <span class="arrow">➔</span>
+            <span class="arrow" aria-hidden="true">➔</span>
         </a>
     </div>
 
